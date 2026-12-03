@@ -13,6 +13,8 @@ import jetbrains.buildServer.configs.kotlin.buildFeatures.pullRequests
 import jetbrains.buildServer.configs.kotlin.buildFeatures.runInDocker
 import jetbrains.buildServer.configs.kotlin.buildFeatures.sshAgent
 import jetbrains.buildServer.configs.kotlin.buildSteps.exec
+import jetbrains.buildServer.configs.kotlin.buildSteps.powerShell
+import jetbrains.buildServer.configs.kotlin.buildSteps.script
 import jetbrains.buildServer.configs.kotlin.triggers.vcs
 
 /*
@@ -98,7 +100,8 @@ private const val REGISTRY_DIR = "registry"
 private const val CI_SCRIPT = "carbon_pipeline_tools/carbon/vcpkg-registry-ci.py"
 private const val CI_WORK_DIR = "%teamcity.build.checkoutDir%/ci-work"
 private const val VCPKG_DIR = "vcpkg"
-private const val BUILD_LOGS = "ci-work/**/b/**/*.log => build-logs"
+// vcpkg keeps the logs of ports that failed to build (successful ones are cleaned), per scenario: ci-work/<scenario>/b/<port>
+private const val BUILD_LOGS = "ci-work/**/b/**/*.log => vcpkg-logs.zip"
 
 /**
  * Resolves and builds every port of the registry for one triplet, with the checked out commit as the registry.
@@ -143,6 +146,29 @@ class RegistryCiBuild(platform: CiPlatform, triplet: String, agentArchitecture: 
             arguments = "$CI_SCRIPT build --registry-dir $REGISTRY_DIR --triplet %triplet% " +
                     "--mode auto --default-branch %teamcity.build.branch.is_default% " +
                     "--vcpkg-root %teamcity.build.checkoutDir%/$VCPKG_DIR --vcpkg-ref $MICROSOFT_VCPKG_BASELINE --work-dir $CI_WORK_DIR"
+        }
+        // Same as the components: show why a port failed in the build log, the full logs are archived as an artifact
+        if (platform == CiPlatform.WINDOWS) {
+            powerShell {
+                name = "Print vcpkg logs"
+                executionMode = BuildStep.ExecutionMode.RUN_ON_FAILURE
+                scriptMode = script {
+                    content = """
+                        Get-ChildItem "%teamcity.build.checkoutDir%/ci-work/*/b/*/*-err.log", "%teamcity.build.checkoutDir%/ci-work/*/b/*/*-out.log" -ErrorAction SilentlyContinue | ForEach-Object {
+                            Write-Host "==> ${'$'}_ <=="
+                            Get-Content ${'$'}_ -Tail 60
+                        }
+                    """.trimIndent()
+                }
+            }
+        } else {
+            script {
+                name = "Print vcpkg logs"
+                executionMode = BuildStep.ExecutionMode.RUN_ON_FAILURE
+                scriptContent = """
+                    tail -n 60 %teamcity.build.checkoutDir%/ci-work/*/b/*/*-err.log %teamcity.build.checkoutDir%/ci-work/*/b/*/*-out.log || true
+                """.trimIndent()
+            }
         }
     }
 
