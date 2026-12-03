@@ -122,6 +122,9 @@ class RegistryCiBuild(platform: CiPlatform, triplet: String, agentArchitecture: 
         // The script downgrades readwrite to read for everything but the default branch
         param("env.VCPKG_BINARY_SOURCES", "clear;x-aws,s3://vcpkg-binary-cache-static/cache/,readwrite")
         param("env.X_VCPKG_REGISTRIES_CACHE", "$CI_WORK_DIR/regcache")
+        // Caps vcpkg's parallelism. With vcpkg-tool >= 2026-09-26 (the pinned baseline has 2026-10-29) it also makes
+        // binary cache restores from S3 concurrent, which matters with ~140 packages per build. Same as the components.
+        param("env.VCPKG_MAX_CONCURRENCY", "8")
     }
 
     vcs {
