@@ -30,12 +30,6 @@ enum class CiPlatform(val python: String) {
     MACOS("python3")
 }
 
-/** PR: skip ports expected to fail, read-only binary cache. FULL: attempt everything, populate the binary cache. */
-enum class CiMode(val value: String, val displayName: String, val binaryCacheAccess: String) {
-    PR("pr", "PR", "read"),
-    FULL("full", "Nightly", "readwrite")
-}
-
 private fun BuildFeatures.commonFeatures(platform: CiPlatform) {
     perfmon {
     }
@@ -105,19 +99,25 @@ private const val BUILD_LOGS = "ci-work/b/**/*.log => build-logs"
 
 /**
  * Resolves and builds every port of the registry for one triplet, with the checked out commit as the registry.
- * See carbon-pipeline-tools' carbon/vcpkg-registry-ci.py. vcpkg's ABI hashes and the binary cache restrict compiling to the ports a change affects.
+ * See carbon-pipeline-tools' carbon/vcpkg-registry-ci.py. vcpkg's ABI hashes and the binary cache restrict compiling
+ * to the ports a change affects.
+ *
+ * The script picks its mode from the branch: the default branch (nightly) attempts everything and populates the
+ * binary cache, other branches (pull requests) skip expected failures and only read the cache.
+ *
+ * @param pullRequests also build pull requests, gated by [RegistryChecks]
  */
-class RegistryCiBuild(platform: CiPlatform, triplet: String, mode: CiMode, agentArchitecture: String? = null) : BuildType({
-    id("${mode.value}_$triplet".toId())
-    name = "${mode.displayName} $triplet"
+class RegistryCiBuild(platform: CiPlatform, triplet: String, agentArchitecture: String? = null, pullRequests: Boolean = false) : BuildType({
+    id("Build $triplet".toId())
+    name = triplet
 
     enablePersonalBuilds = false
     artifactRules = BUILD_LOGS
 
     params {
         param("triplet", triplet)
-        param("ci_mode", mode.value)
-        param("env.VCPKG_BINARY_SOURCES", "clear;x-aws,s3://vcpkg-binary-cache-static/cache/,${mode.binaryCacheAccess}")
+        // The script downgrades readwrite to read for everything but the default branch
+        param("env.VCPKG_BINARY_SOURCES", "clear;x-aws,s3://vcpkg-binary-cache-static/cache/,readwrite")
         param("env.X_VCPKG_REGISTRIES_CACHE", "$CI_WORK_DIR/regcache")
     }
 
@@ -134,12 +134,13 @@ class RegistryCiBuild(platform: CiPlatform, triplet: String, mode: CiMode, agent
         exec {
             name = "Resolve and build all ports"
             path = platform.python
-            arguments = "$CI_SCRIPT build --registry-dir $REGISTRY_DIR --triplet %triplet% --mode %ci_mode% " +
+            arguments = "$CI_SCRIPT build --registry-dir $REGISTRY_DIR --triplet %triplet% " +
+                    "--mode auto --default-branch %teamcity.build.branch.is_default% " +
                     "--vcpkg-root %teamcity.build.checkoutDir%/$VCPKG_DIR --vcpkg-ref $MICROSOFT_VCPKG_BASELINE --work-dir $CI_WORK_DIR"
         }
     }
 
-    if (mode == CiMode.PR) {
+    if (pullRequests) {
         dependencies {
             // No point compiling anything when the manifests or the versions database are broken
             snapshot(RegistryChecks) {
@@ -156,7 +157,7 @@ class RegistryCiBuild(platform: CiPlatform, triplet: String, mode: CiMode, agent
 
     features {
         commonFeatures(platform)
-        if (mode == CiMode.PR) {
+        if (pullRequests) {
             pullRequestFeatures()
         }
     }

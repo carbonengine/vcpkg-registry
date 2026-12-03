@@ -6,7 +6,7 @@ import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.triggers.schedule
 
 /**
- * Builds every port for every triplet on the default branch. Attempts ports expected to fail, and writes the binary
+ * Builds every port for every triplet on the default branch. The builds attempt ports expected to fail and write the binary
  * cache so that the PR builds only need to compile what their change affects.
  */
 object NightlyFullMatrix : BuildType({
@@ -19,7 +19,7 @@ object NightlyFullMatrix : BuildType({
     }
 
     dependencies {
-        (Windows.nightlyBuilds + Linux.nightlyBuilds + MacOS.nightlyBuilds).forEach { build ->
+        (Windows.builds + Linux.builds + MacOS.builds).forEach { build ->
             snapshot(build) {
                 onDependencyFailure = FailureAction.ADD_PROBLEM
                 reuseBuilds = ReuseBuilds.NO

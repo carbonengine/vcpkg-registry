@@ -3,16 +3,14 @@ package Linux
 import _Self.buildTypes.*
 import jetbrains.buildServer.configs.kotlin.Project
 
-val prBuild = RegistryCiBuild(CiPlatform.LINUX, "x64-linux-release", CiMode.PR, "amd64")
-
-val nightlyBuilds = listOf("debug", "internal", "release", "trinitydev").map {
-    RegistryCiBuild(CiPlatform.LINUX, "x64-linux-$it", CiMode.FULL, "amd64")
+// The release triplet is also built for pull requests, all of them nightly.
+val builds = listOf("debug", "internal", "release", "trinitydev").map {
+    RegistryCiBuild(CiPlatform.LINUX, "x64-linux-$it", "amd64", pullRequests = it == "release")
 }
 
 object Project : Project({
     id("Linux")
     name = "linux"
 
-    buildType(prBuild)
-    nightlyBuilds.forEach { buildType(it) }
+    builds.forEach { buildType(it) }
 })
