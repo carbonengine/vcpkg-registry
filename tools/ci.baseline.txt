@@ -15,5 +15,23 @@
 #
 # Ports whose "supports" expression excludes a triplet are skipped automatically and need no entry.
 
+# launchdarkly is not used by any port or component, and its vendored foxy does not compile against the baseline's Boost
+launchdarkly:arm64-osx-debug=skip
+launchdarkly:arm64-osx-internal=skip
+launchdarkly:arm64-osx-release=skip
+launchdarkly:arm64-osx-trinitydev=skip
+launchdarkly:x64-linux-debug=skip
+launchdarkly:x64-linux-internal=skip
+launchdarkly:x64-linux-release=skip
+launchdarkly:x64-linux-trinitydev=skip
+launchdarkly:x64-osx-debug=skip
+launchdarkly:x64-osx-internal=skip
+launchdarkly:x64-osx-release=skip
+launchdarkly:x64-osx-trinitydev=skip
+launchdarkly:x64-windows-145-debug=skip
+launchdarkly:x64-windows-145-internal=skip
+launchdarkly:x64-windows-145-release=skip
+launchdarkly:x64-windows-145-trinitydev=skip
+
 # libvpx is only used by carbon-videoplayer, which is not built for Linux
 libvpx:x64-linux-release=skip
