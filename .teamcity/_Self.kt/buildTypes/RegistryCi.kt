@@ -98,7 +98,7 @@ private const val REGISTRY_DIR = "registry"
 private const val CI_SCRIPT = "carbon_pipeline_tools/carbon/vcpkg-registry-ci.py"
 private const val CI_WORK_DIR = "%teamcity.build.checkoutDir%/ci-work"
 private const val VCPKG_DIR = "vcpkg"
-private const val BUILD_LOGS = "ci-work/b/**/*.log => build-logs"
+private const val BUILD_LOGS = "ci-work/**/b/**/*.log => build-logs"
 
 /**
  * Resolves and builds every port of the registry for one triplet, with the checked out commit as the registry.
