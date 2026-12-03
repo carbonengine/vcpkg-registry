@@ -3,6 +3,12 @@
     "crashpad",
     "protobuf"
   ],
+  "explicit-platform-support": {
+    "linux": [
+      "carbon",
+      "carbon-*"
+    ]
+  },
   "overrides": [
     {
       "name": "libsquish",
