@@ -15,6 +15,40 @@
 #
 # Ports whose "supports" expression excludes a triplet are skipped automatically and need no entry.
 
+# carbon-d3dinfo only builds on Windows (CMakeLists.txt: "D3DInfo not supported for this system"). Its supports expression
+# doesn't say so yet. Remove these entries once the port declares "supports": "windows".
+carbon-d3dinfo:arm64-osx-debug=skip
+carbon-d3dinfo:arm64-osx-internal=skip
+carbon-d3dinfo:arm64-osx-release=skip
+carbon-d3dinfo:arm64-osx-trinitydev=skip
+carbon-d3dinfo:x64-osx-debug=skip
+carbon-d3dinfo:x64-osx-internal=skip
+carbon-d3dinfo:x64-osx-release=skip
+carbon-d3dinfo:x64-osx-trinitydev=skip
+
+# carbon-exefileconsole only builds on Windows (it includes windows.h). Its supports expression doesn't say so yet. Remove
+# these entries once the port declares "supports": "windows".
+carbon-exefileconsole:arm64-osx-debug=skip
+carbon-exefileconsole:arm64-osx-internal=skip
+carbon-exefileconsole:arm64-osx-release=skip
+carbon-exefileconsole:arm64-osx-trinitydev=skip
+carbon-exefileconsole:x64-osx-debug=skip
+carbon-exefileconsole:x64-osx-internal=skip
+carbon-exefileconsole:x64-osx-release=skip
+carbon-exefileconsole:x64-osx-trinitydev=skip
+
+# carbon-resources needs meson (through inih), and vcpkg only looks for Python on the PATH on macOS. The macOS agents have
+# Apple's Python 3.9.6 there and meson needs 3.10 or newer. Remove these entries once the agents have a newer Python on
+# the PATH.
+carbon-resources:arm64-osx-debug=skip
+carbon-resources:arm64-osx-internal=skip
+carbon-resources:arm64-osx-release=skip
+carbon-resources:arm64-osx-trinitydev=skip
+carbon-resources:x64-osx-debug=skip
+carbon-resources:x64-osx-internal=skip
+carbon-resources:x64-osx-release=skip
+carbon-resources:x64-osx-trinitydev=skip
+
 # launchdarkly is not used by any port or component, and its vendored foxy does not compile against the baseline's Boost
 launchdarkly:arm64-osx-debug=skip
 launchdarkly:arm64-osx-internal=skip

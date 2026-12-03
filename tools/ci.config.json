@@ -1,6 +1,7 @@
 {
   "microsoft-sourced": [
     "crashpad",
+    "gettext-libintl",
     "protobuf"
   ],
   "explicit-platform-support": {
