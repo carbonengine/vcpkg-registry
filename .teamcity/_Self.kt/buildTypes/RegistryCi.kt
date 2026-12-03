@@ -1,0 +1,202 @@
+// Copyright © 2026 CCP ehf.
+
+package _Self.buildTypes
+
+import jetbrains.buildServer.configs.kotlin.*
+import jetbrains.buildServer.configs.kotlin.buildFeatures.PullRequests
+import jetbrains.buildServer.configs.kotlin.buildFeatures.commitStatusPublisher
+import jetbrains.buildServer.configs.kotlin.buildFeatures.dockerSupport
+import jetbrains.buildServer.configs.kotlin.buildFeatures.freeDiskSpace
+import jetbrains.buildServer.configs.kotlin.buildFeatures.perfmon
+import jetbrains.buildServer.configs.kotlin.buildFeatures.provideAwsCredentials
+import jetbrains.buildServer.configs.kotlin.buildFeatures.pullRequests
+import jetbrains.buildServer.configs.kotlin.buildFeatures.runInDocker
+import jetbrains.buildServer.configs.kotlin.buildFeatures.sshAgent
+import jetbrains.buildServer.configs.kotlin.buildSteps.exec
+import jetbrains.buildServer.configs.kotlin.triggers.vcs
+
+/*
+ * Commit of microsoft/vcpkg used for the vcpkg tool and as the default registry baseline.
+ * Keep in line with the baseline the consuming components pin in their vcpkg-configuration.json.
+ */
+const val MICROSOFT_VCPKG_BASELINE = "242ac6932a9cd2607332969129e9572516f28d65"
+
+const val LINUX_BUILD_IMAGE = "906334554726.dkr.ecr.eu-west-1.amazonaws.com/carbon-linux-gcc:0"
+
+enum class CiPlatform(val python: String) {
+    WINDOWS("python"),
+    LINUX("python3"),
+    MACOS("python3")
+}
+
+/** PR: skip ports expected to fail, read-only binary cache. FULL: attempt everything, populate the binary cache. */
+enum class CiMode(val value: String, val displayName: String, val binaryCacheAccess: String) {
+    PR("pr", "PR", "read"),
+    FULL("full", "Nightly", "readwrite")
+}
+
+private fun BuildFeatures.commonFeatures(platform: CiPlatform) {
+    perfmon {
+    }
+    freeDiskSpace {
+        requiredSpace = "30gb"
+        failBuild = true
+    }
+    sshAgent {
+        teamcitySshKey = "ccpgames-carbon"
+    }
+    provideAwsCredentials {
+        awsConnectionId = "Carbon_AwsVcpkgBinaryCacheServiceAccount"
+    }
+    if (platform == CiPlatform.LINUX) {
+        runInDocker {
+            id = "RunInDocker"
+            dockerImage = LINUX_BUILD_IMAGE
+            dockerRunParameters = "--user=1001:1001"
+        }
+        dockerSupport {
+            loginToRegistry = on {
+                dockerRegistryId = "PROJECT_EXT_156"
+            }
+        }
+    }
+}
+
+private fun BuildFeatures.pullRequestFeatures() {
+    pullRequests {
+        vcsRootExtId = "${DslContext.settingsRootId.id}"
+        provider = github {
+            authType = token {
+                token = "%GITHUB_CARBON_PAT%"
+            }
+            filterAuthorRole = PullRequests.GitHubRoleFilter.EVERYBODY
+        }
+    }
+    commitStatusPublisher {
+        publisher = github {
+            githubUrl = "https://api.github.com"
+            authType = personalToken {
+                token = "%GITHUB_CARBON_PAT%"
+            }
+        }
+    }
+}
+
+private fun Requirements.agentRequirements(platform: CiPlatform, agentArchitecture: String?) {
+    when (platform) {
+        CiPlatform.WINDOWS -> startsWith("teamcity.agent.jvm.os.name", "Windows Server")
+        CiPlatform.LINUX -> {
+            startsWith("teamcity.agent.jvm.os.name", "Linux")
+            noLessThanVer("env.FENRIS_AGENT_VERSION", "1.0.0")
+        }
+        CiPlatform.MACOS -> startsWith("teamcity.agent.jvm.os.name", "Mac OS X")
+    }
+    if (agentArchitecture != null) {
+        startsWith("teamcity.agent.jvm.os.arch", agentArchitecture)
+    }
+}
+
+private const val REGISTRY_DIR = "registry"
+private const val CI_SCRIPT = "carbon_pipeline_tools/carbon/vcpkg-registry-ci.py"
+private const val CI_WORK_DIR = "%teamcity.build.checkoutDir%/ci-work"
+private const val VCPKG_ROOT = "%teamcity.agent.work.dir%/vcpkg-ci"
+private const val BUILD_LOGS = "ci-work/b/**/*.log => build-logs"
+
+/**
+ * Resolves and builds every port of the registry for one triplet, with the checked out commit as the registry.
+ * See carbon-pipeline-tools' carbon/vcpkg-registry-ci.py. vcpkg's ABI hashes and the binary cache restrict compiling to the ports a change affects.
+ */
+class RegistryCiBuild(platform: CiPlatform, triplet: String, mode: CiMode, agentArchitecture: String? = null) : BuildType({
+    id("${mode.value}_$triplet".toId())
+    name = "${mode.displayName} $triplet"
+
+    enablePersonalBuilds = false
+    artifactRules = BUILD_LOGS
+
+    params {
+        param("triplet", triplet)
+        param("ci_mode", mode.value)
+        param("env.VCPKG_BINARY_SOURCES", "clear;x-aws,s3://vcpkg-binary-cache-static/cache/,${mode.binaryCacheAccess}")
+        param("env.X_VCPKG_REGISTRIES_CACHE", "$CI_WORK_DIR/regcache")
+    }
+
+    vcs {
+        root(DslContext.settingsRootId, "+:. => $REGISTRY_DIR")
+        root(AbsoluteId("CarbonPipelineTools"), "+:. => carbon_pipeline_tools")
+        // vcpkg resolves the registry through git, which needs a real repository with the commit's history
+        checkoutMode = CheckoutMode.ON_AGENT
+        cleanCheckout = true
+    }
+
+    steps {
+        exec {
+            name = "Resolve and build all ports"
+            path = platform.python
+            arguments = "$CI_SCRIPT build --registry-dir $REGISTRY_DIR --triplet %triplet% --mode %ci_mode% " +
+                    "--vcpkg-root $VCPKG_ROOT --vcpkg-ref $MICROSOFT_VCPKG_BASELINE --work-dir $CI_WORK_DIR"
+        }
+    }
+
+    if (mode == CiMode.PR) {
+        dependencies {
+            // No point compiling anything when the manifests or the versions database are broken
+            snapshot(RegistryChecks) {
+                onDependencyFailure = FailureAction.FAIL_TO_START
+            }
+        }
+        triggers {
+            vcs {
+                triggerRules = "+:root=${DslContext.settingsRootId.id}:."
+                branchFilter = "+pr:*"
+            }
+        }
+    }
+
+    features {
+        commonFeatures(platform)
+        if (mode == CiMode.PR) {
+            pullRequestFeatures()
+        }
+    }
+
+    requirements {
+        agentRequirements(platform, agentArchitecture)
+    }
+})
+
+/** Fast, no compiling: manifest formatting and versions database consistency. Runs first on every PR. */
+object RegistryChecks : BuildType({
+    name = "Manifest and version checks"
+    enablePersonalBuilds = false
+
+    vcs {
+        root(DslContext.settingsRootId, "+:. => $REGISTRY_DIR")
+        root(AbsoluteId("CarbonPipelineTools"), "+:. => carbon_pipeline_tools")
+        checkoutMode = CheckoutMode.ON_AGENT
+        cleanCheckout = true
+    }
+
+    steps {
+        exec {
+            name = "Check manifests and versions database"
+            path = CiPlatform.LINUX.python
+            arguments = "$CI_SCRIPT check --registry-dir $REGISTRY_DIR --vcpkg-root $VCPKG_ROOT --vcpkg-ref $MICROSOFT_VCPKG_BASELINE"
+        }
+    }
+
+    triggers {
+        vcs {
+            triggerRules = "+:root=${DslContext.settingsRootId.id}:."
+            branchFilter = "+pr:*"
+        }
+    }
+
+    features {
+        commonFeatures(CiPlatform.LINUX)
+        pullRequestFeatures()
+    }
+
+    requirements {
+        agentRequirements(CiPlatform.LINUX, "amd64")
+    }
+})
