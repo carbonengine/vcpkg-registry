@@ -1,7 +1,7 @@
 vcpkg_from_git(
   OUT_SOURCE_PATH SOURCE_PATH
   URL git@github.com:carbonengine/trinity.git
-  REF 90f609b546ca0ae8d9a3b5bc0e68df10cfab8d35 #v8.3.1
+  REF e06f74213cf86c690670ffc659718edbbca5d03e #v8.3.2
 )
 
 # Setup the features
