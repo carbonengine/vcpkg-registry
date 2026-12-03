@@ -16,7 +16,8 @@ import jetbrains.buildServer.configs.kotlin.buildSteps.exec
 import jetbrains.buildServer.configs.kotlin.triggers.vcs
 
 /*
- * Commit of microsoft/vcpkg used for the vcpkg tool and as the default registry baseline.
+ * Commit of microsoft/vcpkg used for the vcpkg tool and as the default registry baseline. It must be reachable from
+ * the branch the MicrosoftVcpkg VCS root checks out (https://github.com/microsoft/vcpkg.git).
  * Keep in line with the baseline the consuming components pin in their vcpkg-configuration.json.
  */
 const val MICROSOFT_VCPKG_BASELINE = "242ac6932a9cd2607332969129e9572516f28d65"
@@ -99,7 +100,7 @@ private fun Requirements.agentRequirements(platform: CiPlatform, agentArchitectu
 private const val REGISTRY_DIR = "registry"
 private const val CI_SCRIPT = "carbon_pipeline_tools/carbon/vcpkg-registry-ci.py"
 private const val CI_WORK_DIR = "%teamcity.build.checkoutDir%/ci-work"
-private const val VCPKG_ROOT = "%teamcity.agent.work.dir%/vcpkg-ci"
+private const val VCPKG_DIR = "vcpkg"
 private const val BUILD_LOGS = "ci-work/b/**/*.log => build-logs"
 
 /**
@@ -123,6 +124,7 @@ class RegistryCiBuild(platform: CiPlatform, triplet: String, mode: CiMode, agent
     vcs {
         root(DslContext.settingsRootId, "+:. => $REGISTRY_DIR")
         root(AbsoluteId("CarbonPipelineTools"), "+:. => carbon_pipeline_tools")
+        root(AbsoluteId("MicrosoftVcpkg"), "+:. => $VCPKG_DIR")
         // vcpkg resolves the registry through git, which needs a real repository with the commit's history
         checkoutMode = CheckoutMode.ON_AGENT
         cleanCheckout = true
@@ -133,7 +135,7 @@ class RegistryCiBuild(platform: CiPlatform, triplet: String, mode: CiMode, agent
             name = "Resolve and build all ports"
             path = platform.python
             arguments = "$CI_SCRIPT build --registry-dir $REGISTRY_DIR --triplet %triplet% --mode %ci_mode% " +
-                    "--vcpkg-root $VCPKG_ROOT --vcpkg-ref $MICROSOFT_VCPKG_BASELINE --work-dir $CI_WORK_DIR"
+                    "--vcpkg-root %teamcity.build.checkoutDir%/$VCPKG_DIR --vcpkg-ref $MICROSOFT_VCPKG_BASELINE --work-dir $CI_WORK_DIR"
         }
     }
 
@@ -172,6 +174,7 @@ object RegistryChecks : BuildType({
     vcs {
         root(DslContext.settingsRootId, "+:. => $REGISTRY_DIR")
         root(AbsoluteId("CarbonPipelineTools"), "+:. => carbon_pipeline_tools")
+        root(AbsoluteId("MicrosoftVcpkg"), "+:. => $VCPKG_DIR")
         checkoutMode = CheckoutMode.ON_AGENT
         cleanCheckout = true
     }
@@ -180,7 +183,7 @@ object RegistryChecks : BuildType({
         exec {
             name = "Check manifests and versions database"
             path = CiPlatform.LINUX.python
-            arguments = "$CI_SCRIPT check --registry-dir $REGISTRY_DIR --vcpkg-root $VCPKG_ROOT --vcpkg-ref $MICROSOFT_VCPKG_BASELINE"
+            arguments = "$CI_SCRIPT check --registry-dir $REGISTRY_DIR --vcpkg-root %teamcity.build.checkoutDir%/$VCPKG_DIR --vcpkg-ref $MICROSOFT_VCPKG_BASELINE"
         }
     }
 
