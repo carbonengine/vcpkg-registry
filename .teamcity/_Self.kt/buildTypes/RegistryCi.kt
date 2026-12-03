@@ -18,9 +18,12 @@ import jetbrains.buildServer.configs.kotlin.triggers.vcs
 /*
  * Commit of microsoft/vcpkg used for the vcpkg tool and as the default registry baseline. It must be reachable from
  * the branch the MicrosoftVcpkg VCS root checks out (https://github.com/microsoft/vcpkg.git).
- * Keep in line with the baseline the consuming components pin in their vcpkg-configuration.json.
+ *
+ * The registry as a whole has to resolve against one baseline, so this must be at least as new as the newest baseline
+ * any consumer pins: the ports ask for e.g. directx-dxc >= 2026-05-27 and lemon-parser-generator >= 3.39.3#1, which
+ * the older baselines some components still pin (242ac69...) don't have. This is trinity's, audio's and carbon-port's.
  */
-const val MICROSOFT_VCPKG_BASELINE = "242ac6932a9cd2607332969129e9572516f28d65"
+const val MICROSOFT_VCPKG_BASELINE = "afa249f12f52ed8a3b919f195495ba8b330288d1"
 
 const val LINUX_BUILD_IMAGE = "906334554726.dkr.ecr.eu-west-1.amazonaws.com/carbon-linux-gcc:0"
 
