@@ -1,0 +1,16 @@
+# Copyright © 2026 CCP ehf.
+#
+# Expected CI build state of the ports in this registry, consumed by tools/ci.py.
+# Modelled on https://github.com/microsoft/vcpkg/blob/master/scripts/ci.baseline.txt
+#
+# Format: <port>:<triplet>=<state>   (add entries alphabetically, always comment why)
+#
+# States
+#   <unspecified> / pass
+#          The port must build. This is the default.
+#   fail - The port is expected to fail on CI.
+#          Pull request builds do not attempt it (nor its dependents). The nightly full build does attempt it and
+#          reports an unexpected pass as a failure, so the entry gets removed once the problem is fixed.
+#   skip - Never build the port, in any build. Use for ports that are flaky or cannot be built on CI agents.
+#
+# Ports whose "supports" expression excludes a triplet are skipped automatically and need no entry.
