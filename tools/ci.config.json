@@ -35,6 +35,10 @@
       "registry-sourced": [
         "crashpad"
       ],
+      "platforms": [
+        "windows",
+        "osx"
+      ],
       "reason": "Keeps this registry's patched crashpad fork (2021-04-14) built. carbon-exefile takes Microsoft's crashpad, but components that still route crashpad to this registry (e.g. trinity, audio, carbon-port) build the fork."
     },
     {
