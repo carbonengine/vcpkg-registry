@@ -1,5 +1,6 @@
 {
   "microsoft-sourced": [
+    "crashpad",
     "protobuf"
   ],
   "overrides": [
@@ -24,6 +25,16 @@
         "protobuf"
       ],
       "reason": "carbon-grpc includes google/protobuf/pyext headers and links protobuf::pyext, which only this registry's protobuf provides. Everything else, e.g. carbon-pdmprotowrapper, takes Microsoft's protobuf."
+    },
+    {
+      "name": "crashpad",
+      "ports": [
+        "crashpad"
+      ],
+      "registry-sourced": [
+        "crashpad"
+      ],
+      "reason": "Keeps this registry's patched crashpad fork (2021-04-14) built. carbon-exefile takes Microsoft's crashpad, but components that still route crashpad to this registry (e.g. trinity, audio, carbon-port) build the fork."
     },
     {
       "name": "resources",
