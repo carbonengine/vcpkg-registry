@@ -24,6 +24,16 @@
         "protobuf"
       ],
       "reason": "carbon-grpc includes google/protobuf/pyext headers and links protobuf::pyext, which only this registry's protobuf provides. Everything else, e.g. carbon-pdmprotowrapper, takes Microsoft's protobuf."
+    },
+    {
+      "name": "resources",
+      "ports": [
+        "carbon-resources"
+      ],
+      "microsoft-sourced": [
+        "zlib"
+      ],
+      "reason": "carbon-resources takes classic zlib from Microsoft's registry: its bundle checksums and chunk locations are hashes of the compressed bytes, which zlib-ng (this registry's zlib) doesn't reproduce. Everything else takes this registry's zlib."
     }
   ]
 }
