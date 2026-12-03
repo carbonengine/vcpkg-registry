@@ -1,0 +1,17 @@
+{
+  "microsoft-sourced": [
+    "protobuf"
+  ],
+  "overrides": [
+    {
+      "name": "libsquish",
+      "version": "1.15#15",
+      "reason": "carbon-trinity requires 1.15, which vcpkg can't compare with the baseline's 1.15#15 (different version schemes). Consumers pin their own override."
+    },
+    {
+      "name": "libpng",
+      "version": "1.6.59",
+      "reason": "carbon-trinity requires 1.6.37, which vcpkg can't compare with the baseline's 1.6.59 (different version schemes). Consumers pin their own override."
+    }
+  ]
+}
