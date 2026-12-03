@@ -1,7 +1,7 @@
 vcpkg_from_git(
   OUT_SOURCE_PATH SOURCE_PATH
   URL git@github.com:carbonengine/mesh.git
-  REF 424c2e69625c1ee8dd5f062e5f3aa2d539cbf556
+  REF 10b60f6e1f2fd24b87ad9b0f5de9d433e972153c #v1.1.2
   HEAD_REF main
 )
 vcpkg_from_git(
