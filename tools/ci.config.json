@@ -1,7 +1,5 @@
 {
-  "microsoft-sourced": [
-    "protobuf"
-  ],
+  "microsoft-sourced": [],
   "overrides": [
     {
       "name": "libsquish",
