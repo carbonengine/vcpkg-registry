@@ -14,3 +14,6 @@
 #   skip - Never build the port, in any build. Use for ports that are flaky or cannot be built on CI agents.
 #
 # Ports whose "supports" expression excludes a triplet are skipped automatically and need no entry.
+
+# libvpx is only used by carbon-videoplayer, which is not built for Linux
+libvpx:x64-linux-release=skip
