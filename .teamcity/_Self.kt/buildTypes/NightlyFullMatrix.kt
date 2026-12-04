@@ -8,6 +8,8 @@ import jetbrains.buildServer.configs.kotlin.triggers.schedule
 /**
  * Builds every port for every triplet on the default branch. The builds attempt ports expected to fail and write the binary
  * cache so that the PR builds only need to compile what their change affects.
+ *
+ * Runs every night at midnight GMT, also when nothing changed, so that the cache is refreshed.
  */
 object NightlyFullMatrix : BuildType({
     name = "Nightly full matrix"
@@ -30,7 +32,9 @@ object NightlyFullMatrix : BuildType({
     triggers {
         schedule {
             schedulingPolicy = daily {
-                hour = 2
+                hour = 0
+                minute = 0
+                timezone = "GMT"
             }
             branchFilter = "+:<default>"
             triggerBuild = always()
