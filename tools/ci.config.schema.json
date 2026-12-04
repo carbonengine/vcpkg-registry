@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ci.config.schema.json",
+  "title": "vcpkg registry CI configuration",
+  "description": "Schema of tools/ci.config.json, which controls how the CI builds this registry as a test project. Checks the shape only. The CI script also checks that every named port exists in this registry and that no port is in more than one scenario.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "microsoft-sourced": {
+      "description": "Ports of this registry that consumers take from Microsoft's registry. The test project doesn't route them here, so they build from Microsoft's version.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/portName" }
+    },
+    "explicit-platform-support": {
+      "description": "Per OS, port globs that are only tested on that OS if their supports expression mentions it. Applies to the ports being tested, not to their dependencies, and doesn't cascade to dependents.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/platform" },
+      "additionalProperties": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "description": "A port name or a glob, * and ? are wildcards.",
+          "type": "string",
+          "pattern": "^[a-z0-9*?-]+$"
+        }
+      }
+    },
+    "overrides": {
+      "description": "Top-level version overrides of the test project, standing in for the pins consumers carry in their own manifests. Every one hides an incompatibility, so keep the list short and say why.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "version", "reason"],
+        "properties": {
+          "name": { "$ref": "#/$defs/portName" },
+          "version": {
+            "description": "Exact version, with the port version after a # if it has one, e.g. 1.15#14.",
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": { "$ref": "#/$defs/reason" }
+        }
+      }
+    },
+    "scenarios": {
+      "description": "Builds with their own sourcing of ports, for packages that consumers take from different registries. Ports in no scenario are built in the default scenario.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "ports", "reason"],
+        "properties": {
+          "name": {
+            "description": "Name of the scenario. 'default' is the scenario of the ports that are in none.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "not": { "const": "default" }
+          },
+          "ports": {
+            "description": "Ports the scenario builds. Nothing outside the scenario may depend on them.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/portName" }
+          },
+          "registry-sourced": {
+            "description": "Ports kept on this registry's version in the scenario, also those that are Microsoft-sourced by default.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/portName" }
+          },
+          "microsoft-sourced": {
+            "description": "Ports taken from Microsoft's registry in the scenario, in addition to the Microsoft-sourced ones.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/portName" }
+          },
+          "platforms": {
+            "description": "Limits the scenario to triplets of these operating systems, it is skipped on the others.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/platform" }
+          },
+          "reason": { "$ref": "#/$defs/reason" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "portName": {
+      "description": "Name of a port of this registry.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "platform": {
+      "description": "Operating system of a triplet.",
+      "enum": ["windows", "linux", "osx"]
+    },
+    "reason": {
+      "description": "Why the entry exists, for whoever audits the file later.",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
