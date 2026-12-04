@@ -1,4 +1,5 @@
 {
+  "$schema": "./ci.config.schema.json",
   "microsoft-sourced": [
     "crashpad",
     "gettext-libintl",
