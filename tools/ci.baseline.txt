@@ -49,6 +49,15 @@ carbon-resources:x64-osx-internal=skip
 carbon-resources:x64-osx-release=skip
 carbon-resources:x64-osx-trinitydev=skip
 
+# carbon-trinity doesn't link on macOS arm64 with the current deployment target (13.0): ld: pointer not aligned in
+# '_BoundingBoxType', Granny's packed type tables don't work with the chained fixups that macOS 12 and later use. Trinity
+# links today only because its vendored registry still targets 11.0. Remove these entries once trinity links with
+# -Wl,-no_fixup_chains or Granny's tables are aligned. The nightly reports when it starts passing.
+carbon-trinity:arm64-osx-debug=fail
+carbon-trinity:arm64-osx-internal=fail
+carbon-trinity:arm64-osx-release=fail
+carbon-trinity:arm64-osx-trinitydev=fail
+
 # launchdarkly is not used by any port or component, and its vendored foxy does not compile against the baseline's Boost
 launchdarkly:arm64-osx-debug=skip
 launchdarkly:arm64-osx-internal=skip
