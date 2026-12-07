@@ -1,0 +1,57 @@
+{
+  "$schema": "./ci.config.schema.json",
+  "microsoft-sourced": [
+    "crashpad",
+    "gettext-libintl",
+    "protobuf"
+  ],
+  "explicit-platform-support": {
+    "linux": [
+      "carbon",
+      "carbon-*"
+    ]
+  },
+  "overrides": [
+    {
+      "name": "imgui",
+      "version": "1.91.9",
+      "reason": "carbon-mesh's viewer uses the ImGui Vulkan init API of 1.91.9 (InitInfo.RenderPass, Subpass, MSAASamples, PipelineRenderingCreateInfo), which the baseline's 1.93.0 changed. trinity, which builds carbon-mesh, pins 1.91.9 the same way."
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "grpc",
+      "ports": [
+        "carbon-grpc"
+      ],
+      "registry-sourced": [
+        "protobuf"
+      ],
+      "reason": "carbon-grpc includes google/protobuf/pyext headers and links protobuf::pyext, which only this registry's protobuf provides. Everything else, e.g. carbon-pdmprotowrapper, takes Microsoft's protobuf."
+    },
+    {
+      "name": "crashpad",
+      "ports": [
+        "crashpad"
+      ],
+      "registry-sourced": [
+        "crashpad"
+      ],
+      "platforms": [
+        "windows",
+        "osx"
+      ],
+      "reason": "Keeps this registry's patched crashpad fork (2021-04-14) built. carbon-exefile takes Microsoft's crashpad, but components that still route crashpad to this registry (e.g. trinity, audio, carbon-port) build the fork."
+    },
+    {
+      "name": "resources",
+      "ports": [
+        "carbon-resources"
+      ],
+      "microsoft-sourced": [
+        "zlib"
+      ],
+      "reason": "carbon-resources takes classic zlib from Microsoft's registry: its bundle checksums and chunk locations are hashes of the compressed bytes, which zlib-ng (this registry's zlib) doesn't reproduce. Everything else takes this registry's zlib."
+    }
+  ]
+}
