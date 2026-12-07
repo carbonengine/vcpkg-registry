@@ -38,7 +38,7 @@
     },
     "carbon-blue": {
       "baseline": "6.4.1",
-      "port-version": 0
+      "port-version": 1
     },
     "carbon-blueexposure": {
       "baseline": "2.3.0",
