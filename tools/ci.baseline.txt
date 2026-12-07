@@ -26,6 +26,13 @@ carbon-d3dinfo:x64-osx-internal=skip
 carbon-d3dinfo:x64-osx-release=skip
 carbon-d3dinfo:x64-osx-trinitydev=skip
 
+# carbon-exefile doesn't build on Linux in the flavors that put a suffix on the tool name. The port looks for exefile_Debug
+# (the capitalised CARBON_BUILD_TYPE), the build installs exefile_debug, and only Windows and macOS don't care about the
+# case. Remove these entries once the portfile or the build agree on the name.
+carbon-exefile:x64-linux-debug=fail
+carbon-exefile:x64-linux-internal=fail
+carbon-exefile:x64-linux-trinitydev=fail
+
 # carbon-exefileconsole only builds on Windows (it includes windows.h). Its supports expression doesn't say so yet. Remove
 # these entries once the port declares "supports": "windows".
 carbon-exefileconsole:arm64-osx-debug=skip
@@ -77,4 +84,7 @@ launchdarkly:x64-windows-145-release=skip
 launchdarkly:x64-windows-145-trinitydev=skip
 
 # libvpx is only used by carbon-videoplayer, which is not built for Linux
+libvpx:x64-linux-debug=skip
+libvpx:x64-linux-internal=skip
 libvpx:x64-linux-release=skip
+libvpx:x64-linux-trinitydev=skip
