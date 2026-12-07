@@ -1,7 +1,7 @@
 vcpkg_from_git(
   OUT_SOURCE_PATH SOURCE_PATH
   URL https://github.com/ccpcookies/blue.git
-  REF f2cb70ab31b5a83a89bc8ee3563049a1596e18c6
+  REF 9236aea239dcffe9edb043fb644341d8c622afda
   HEAD_REF linux
 )
 
