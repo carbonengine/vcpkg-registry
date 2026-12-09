@@ -1,7 +1,7 @@
 vcpkg_from_git(
   OUT_SOURCE_PATH SOURCE_PATH
   URL https://github.com/carbonengine/core.git
-  REF 31469dab8193537a095129bd0f78bd4744a6f416
+  REF e16ec7d9feb5baeb4339918aeb8285aac55dc674
   HEAD_REF main
 )
 
