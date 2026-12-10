@@ -1,24 +1,24 @@
 {
   "name": "carbon-audio",
-  "version": "10.2.0",
+  "version": "11.1.0",
   "description": "Carbon engine's audio intergration component",
   "dependencies": [
     {
       "name": "carbon-blue",
-      "version>=": "6.2.0"
+      "version>=": "6.3.1"
     },
     {
       "name": "carbon-exefile",
       "host": true,
-      "version>=": "4.1.1"
+      "version>=": "4.2.0"
     },
     {
       "name": "carbon-math",
-      "version>=": "1.2.1"
+      "version>=": "1.2.3"
     },
     {
       "name": "carbon-trinityaudioapi",
-      "version>=": "3.1.0"
+      "version>=": "3.2.0"
     },
     {
       "name": "ccp-debug-info",
@@ -27,9 +27,12 @@
     },
     {
       "name": "python3",
-      "version>=": "3.12.9#1"
+      "version>=": "3.12.16"
     },
-    "tbb",
+    {
+      "name": "tbb",
+      "version>=": "2023.1.0"
+    },
     {
       "name": "vcpkg-cmake",
       "host": true,
