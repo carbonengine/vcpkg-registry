@@ -1,0 +1,27 @@
+diff --git a/src/unix/linux.c b/src/unix/linux.c
+index 19a63af..6dc1040 100644
+--- a/src/unix/linux.c
++++ b/src/unix/linux.c
+@@ -691,6 +691,7 @@ static void uv__iou_delete(struct uv__iou* iou) {
+ 
+ int uv__platform_loop_init(uv_loop_t* loop) {
+   uv__loop_internal_fields_t* lfields;
++  const char* val;
+ 
+   lfields = uv__get_internal_fields(loop);
+   lfields->ctl.ringfd = -1;
+@@ -703,7 +704,13 @@ int uv__platform_loop_init(uv_loop_t* loop) {
+   if (loop->backend_fd == -1)
+     return UV__ERR(errno);
+ 
+-  uv__iou_init(loop->backend_fd, &lfields->ctl, 256, 0);
++  /* CCP: UV_USE_IO_URING=0 also turns off the epoll batching ring. CRIU cannot
++   * checkpoint a process that has an io_uring instance open. Without the ring,
++   * libuv calls epoll_ctl directly, as it does on kernels without io_uring.
++   */
++  val = getenv("UV_USE_IO_URING");
++  if (val == NULL || *val == '\0' || atoi(val) > 0)
++    uv__iou_init(loop->backend_fd, &lfields->ctl, 256, 0);
+ 
+   return 0;
+ }

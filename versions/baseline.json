@@ -204,6 +204,10 @@
       "baseline": "2018-08-09",
       "port-version": 1
     },
+    "libuv": {
+      "baseline": "1.53.0",
+      "port-version": 1
+    },
     "libvpx": {
       "baseline": "1.16.0",
       "port-version": 0
