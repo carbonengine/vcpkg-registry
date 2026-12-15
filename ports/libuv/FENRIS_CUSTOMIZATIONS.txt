@@ -1,0 +1,39 @@
+libuv: differences from the upstream port
+=========================================
+
+Base: microsoft/vcpkg ports/libuv at libuv 1.53.0 (port-version 0).
+This port: 1.53.0, port-version 1.
+
+Unchanged from upstream (copy as is when updating):
+  portfile.cmake       except one added line in PATCHES (see below)
+  fix-build-type.patch
+  ssize_t.patch
+  usage
+  vcpkg.json           except "port-version": 1
+
+Added:
+  io-uring-env-off.patch
+    Changes uv__platform_loop_init in src/unix/linux.c (Linux only).
+    Upstream libuv always creates a 256-entry io_uring ring per loop to
+    batch epoll_ctl calls; UV_USE_IO_URING only controls the SQPOLL ring
+    for file operations. With this patch, UV_USE_IO_URING=0 (any
+    non-positive value) also skips the batching ring, and libuv calls
+    epoll_ctl directly, as it does on kernels without io_uring.
+    Unset, empty or positive: behaviour is unchanged.
+    Why: CRIU cannot checkpoint a process with an io_uring instance open,
+    and SOL live migration needs to checkpoint server processes.
+    Upstream discussion: libuv/libuv#4616 (upstream chose to keep batching
+    always on, so this patch will not be upstreamed).
+
+  FENRIS_CUSTOMIZATIONS.txt (this file)
+
+Updating to a new libuv version:
+  1. Copy microsoft/vcpkg ports/libuv for the new version over this port.
+  2. Add io-uring-env-off.patch back to PATCHES in portfile.cmake and keep
+     this file.
+  3. Check the patch still applies: the hunk is the uv__iou_init(...ctl...)
+     call in uv__platform_loop_init. If upstream has added its own switch
+     for the batching ring, drop the patch and use that instead.
+  4. Check: a loop started with UV_USE_IO_URING=0 has no anon_inode:[io_uring]
+     in /proc/<pid>/fd.
+  5. Update versions/l-/libuv.json and versions/baseline.json.
