@@ -27,6 +27,18 @@ Added:
 
   FENRIS_CUSTOMIZATIONS.txt (this file)
 
+What this enables:
+  Checkpointing Carbon processes on Linux with CRIU (Checkpoint/Restore in
+  Userspace). Every Carbon Linux process loads libuv through carbon-io and
+  carbon-db, so with upstream libuv none of them can be checkpointed.
+  With UV_USE_IO_URING=0 set, a running SOL node can be frozen, saved and
+  restored, on the same machine or another one, with its memory, game
+  state and network connections intact. This is the basis for moving SOL
+  nodes between machines without resetting their solar systems.
+  Cost (measured on a TEST SOL, PR #254): about two extra epoll_ctl
+  syscalls per new connection; no difference at idle or under load.
+  Processes that don't set the variable are unaffected.
+
 Updating to a new libuv version:
   1. Copy microsoft/vcpkg ports/libuv for the new version over this port.
   2. Add io-uring-env-off.patch back to PATCHES in portfile.cmake and keep
