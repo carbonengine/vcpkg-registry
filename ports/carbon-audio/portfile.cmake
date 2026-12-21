@@ -1,7 +1,7 @@
 vcpkg_from_git(
   OUT_SOURCE_PATH SOURCE_PATH
   URL git@github.com:carbonengine/audio.git
-  REF 780054866a052fffc12c49a220985a6cbf3923f1 #v11.1.0
+  REF ad7c315e2ea5caedb0d977e80d5a416c5bfec81f #v12.0.0
   HEAD_REF main
 )
 
